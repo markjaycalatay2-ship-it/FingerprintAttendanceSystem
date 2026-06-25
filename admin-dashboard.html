@@ -1,0 +1,3775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fingerprint Attendance System - Admin Dashboard</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #0f0f1a 100%);
+            min-height: 100vh;
+            color: #e4e4e7;
+        }
+
+        /* Login Page Styles */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: url('school-big.jpg') center/cover no-repeat;
+            position: relative;
+        }
+
+        .login-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1;
+        }
+
+        .login-box {
+            background: rgba(10, 10, 20, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px;
+            width: 400px;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.1), 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            position: relative;
+            z-index: 2;
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #00ffff;
+            font-size: 24px;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .login-box p {
+            text-align: center;
+            color: #a1a1aa;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #a1a1aa;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.2), 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #00ffff 0%, #0080ff 100%);
+            border: none;
+            border-radius: 12px;
+            color: #0a0a0f;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4), 0 5px 20px rgba(0, 255, 255, 0.2);
+        }
+
+        .error-message {
+            color: #ef4444;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        /* Dashboard Styles */
+        .dashboard-container {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: rgba(10, 10, 20, 0.9);
+            backdrop-filter: blur(20px);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            border-right: 1px solid rgba(0, 255, 255, 0.2);
+            padding: 20px 0;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.05);
+        }
+
+        .sidebar-header {
+            padding: 0 20px 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header h3 {
+            color: #00ffff;
+            font-size: 20px;
+            font-weight: 700;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .sidebar-header p {
+            color: #a1a1aa;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .nav-menu {
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #a1a1aa;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(0, 255, 255, 0.1);
+            color: #00ffff;
+            border-left-color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+        }
+
+        #logoutBtn {
+            color: #ff0066;
+            border-left-color: #ff0066;
+        }
+
+        #logoutBtn:hover {
+            background: rgba(255, 0, 102, 0.1);
+            color: #ff0066;
+            border-left-color: #ff0066;
+            text-shadow: 0 0 10px rgba(255, 0, 102, 0.5);
+        }
+
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #00ffff;
+            font-size: 28px;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-info span {
+            color: #a1a1aa;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(10, 10, 20, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2), 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-color: rgba(0, 255, 255, 0.4);
+        }
+
+        .stat-card h3 {
+            color: #a1a1aa;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            color: #fff;
+            font-size: 36px;
+            font-weight: 700;
+        }
+
+        .stat-card.students .value {
+            color: #00ffff;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .stat-card.present .value {
+            color: #22c55e;
+            text-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+        }
+
+        .stat-card.present {
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+
+        .stat-card.late .value {
+            color: #fbbf24;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
+        }
+
+        .stat-card.late {
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+
+        .stat-card.absent .value {
+            color: #ef4444;
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .stat-card.absent {
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .table-container {
+            background: rgba(10, 10, 20, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.05);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .table-header h2 {
+            color: #00ffff;
+            font-size: 20px;
+            font-weight: 600;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 15px;
+            color: #a1a1aa;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        td {
+            padding: 15px;
+            color: #e4e4e7;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        tr:hover td {
+            background: rgba(0, 255, 255, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.present {
+            background: rgba(155, 89, 182, 0.2);
+            color: #9b59b6;
+            box-shadow: 0 0 10px rgba(155, 89, 182, 0.3);
+        }
+
+        .badge.late {
+            background: rgba(155, 89, 182, 0.2);
+            color: #9b59b6;
+            box-shadow: 0 0 10px rgba(155, 89, 182, 0.3);
+        }
+
+        .badge.absent {
+            background: rgba(155, 89, 182, 0.2);
+            color: #9b59b6;
+            box-shadow: 0 0 10px rgba(155, 89, 182, 0.3);
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #a1a1aa;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #00ffff;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        .user-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .user-badge.admin {
+            background: rgba(0, 255, 255, 0.2);
+            color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .user-badge.zsc {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .nav-item.hidden {
+            display: none !important;
+        }
+
+        .form-container {
+            background: rgba(10, 10, 20, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-row .form-group {
+            margin-bottom: 0;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ffff 0%, #0080ff 100%);
+            color: #0a0a0f;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff0066 0%, #ff3366 100%);
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 0, 102, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc66 100%);
+            color: #0a0a0f;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-bar input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.2);
+        }
+
+        .settings-group {
+            background: rgba(10, 10, 20, 0.6);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+        }
+
+        .settings-group h3 {
+            color: #00ffff;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+
+        .settings-item label {
+            color: #a1a1aa;
+            font-size: 14px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            transition: 0.4s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #00ffff;
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Accordion Styles */
+        .event-accordion, .course-accordion, .year-accordion, .set-accordion {
+            margin-bottom: 10px;
+        }
+
+        .accordion-item {
+            background: rgba(10, 10, 20, 0.8);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            overflow: hidden;
+        }
+
+        .accordion-header {
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .accordion-header:hover {
+            background: rgba(0, 255, 255, 0.05);
+        }
+
+        .accordion-content h3 {
+            color: #00ffff;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .accordion-content h4 {
+            color: #00ffff;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .accordion-content h5 {
+            color: #00ffff;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .accordion-content h6 {
+            color: #00ffff;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .accordion-content p {
+            color: #a1a1aa;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .accordion-icon {
+            color: #00ffff;
+            font-size: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        .accordion-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .accordion-body.active {
+            max-height: 2000px;
+            transition: max-height 0.5s ease-in;
+        }
+
+        .accordion-body > * {
+            padding: 15px 20px;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+
+            .login-container, .sidebar, .header, .nav-item, .btn, .accordion-header, .accordion-icon {
+                display: none !important;
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+
+            .table-container {
+                background: white !important;
+                border: 1px solid black !important;
+                box-shadow: none !important;
+            }
+
+            table {
+                border: 1px solid black !important;
+                width: 100% !important;
+            }
+
+            th, td {
+                border: 1px solid black !important;
+                color: black !important;
+                padding: 8px !important;
+            }
+
+            .accordion-body {
+                max-height: none !important;
+                display: block !important;
+            }
+
+            .accordion-item {
+                border: 1px solid black !important;
+                background: white !important;
+            }
+
+            .badge {
+                background: none !important;
+                color: black !important;
+                box-shadow: none !important;
+            }
+
+            .page-section {
+                display: block !important;
+            }
+
+            #reportsPage {
+                display: block !important;
+            }
+
+            .event-accordion, .course-accordion, .year-accordion, .set-accordion {
+                display: block !important;
+            }
+
+            .accordion-body.active, .accordion-body {
+                display: block !important;
+                max-height: none !important;
+            }
+
+            .accordion-header {
+                display: none !important;
+            }
+
+            table {
+                page-break-inside: auto;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: rgba(10, 10, 20, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px;
+            width: 400px;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.2);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            text-align: center;
+        }
+
+        .modal h3 {
+            color: #00ffff;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .modal p {
+            color: #a1a1aa;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .modal-buttons .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #a1a1aa;
+            font-size: 20px;
+            transition: color 0.3s ease;
+        }
+
+        .password-toggle:hover {
+            color: #00ffff;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .fingerprint-scanner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fingerprint-scanner.active {
+            display: flex;
+        }
+
+        .scanner-content {
+            text-align: center;
+            padding: 60px;
+        }
+
+        .fingerprint-icon {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 30px;
+            position: relative;
+        }
+
+        .fingerprint-icon svg {
+            width: 100%;
+            height: 100%;
+            fill: #00ffff;
+            filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.5));
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.7;
+                transform: scale(1.05);
+            }
+        }
+
+        .scanning-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00ffff, transparent);
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+            }
+            100% {
+                top: 100%;
+            }
+        }
+
+        .scanner-text {
+            color: #00ffff;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .scanner-status {
+            color: #a1a1aa;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .scanner-success {
+            color: #00ff88;
+            font-size: 20px;
+            display: none;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+
+        .scanner-success.active {
+            display: block;
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300ffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 16px;
+        }
+
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div class="login-container" id="loginPage">
+        <div class="login-box">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="school-logo.png" alt="School Logo" style="width: 126px; height: auto; display: block; margin: 0 auto;">
+            </div>
+            <h2 style="font-size: 28.8px;">ZSC and ADMIN Login</h2>
+            <p>Fingerprint Attendance System</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter password" required>
+                    <button type="button" class="password-toggle" id="togglePassword">👁️</button>
+                </div>
+                <button type="submit" class="login-btn">Login</button>
+            </form>
+            <div class="error-message" id="errorMessage">Invalid username or password</div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard-container" id="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><img src="school-logo.png" alt="School Logo" style="width: 28px; height: auto; vertical-align: middle; margin-right: 8px;">Attendance</h3>
+                <p>Fingerprint System</p>
+            </div>
+            <nav class="nav-menu">
+                <a class="nav-item active" data-page="dashboard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    Dashboard
+                </a>
+                <a class="nav-item" data-page="students">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Student Management
+                </a>
+                <a class="nav-item" data-page="attendance">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Attendance Logs
+                </a>
+                <a class="nav-item" data-page="reports">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Reports
+                </a>
+                <a class="nav-item" data-page="createEvent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    Create Event
+                </a>
+                <a class="nav-item" data-page="settings" id="settingsNav">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    Settings
+                </a>
+                <a class="nav-item" id="logoutBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 id="pageTitle">Dashboard</h1>
+                <div class="header-info">
+                    <span id="userRole"></span>
+                    <span>|</span>
+                    <span id="currentDate"></span>
+                    <span>|</span>
+                    <span id="currentTime"></span>
+                    <span>|</span>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-left: 20px;">
+                        <div id="deviceStatus" style="display: flex; align-items: center; gap: 5px;">
+                            <span id="statusDot" style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
+                            <span id="statusText" style="font-size: 14px;">Disconnected</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="connectDevice()" style="padding: 5px 15px; font-size: 12px;">Connect Device</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Page -->
+            <div class="page-section active" id="dashboardPage">
+                <div class="stats-grid">
+                    <div class="stat-card students">
+                        <h3>Total Students</h3>
+                        <div class="value">45</div>
+                    </div>
+                    <div class="stat-card present">
+                        <h3>Present Today</h3>
+                        <div class="value">38</div>
+                    </div>
+                    <div class="stat-card late">
+                        <h3>Late Today</h3>
+                        <div class="value">3</div>
+                    </div>
+                    <div class="stat-card absent">
+                        <h3>Absent</h3>
+                        <div class="value">4</div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2>Today's Attendance</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Student Name</th>
+                                <th>Event</th>
+                                <th>Course</th>
+                                <th>Year Level</th>
+                                <th>Time In</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTable">
+                            <tr>
+                                <td>STU001</td>
+                                <td>John Smith</td>
+                                <td>College Day</td>
+                                <td><span style="color: #22c55e; font-weight: 600;">BSIS</span></td>
+                                <td>1st Year</td>
+                                <td>07:45 AM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU002</td>
+                                <td>Emma Johnson</td>
+                                <td>College Day</td>
+                                <td><span style="color: #0066ff; font-weight: 600;">BPED</span></td>
+                                <td>2nd Year</td>
+                                <td>07:52 AM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU003</td>
+                                <td>Michael Brown</td>
+                                <td>College Day</td>
+                                <td><span style="color: #fbbf24; font-weight: 600;">ACT</span></td>
+                                <td>1st Year</td>
+                                <td>08:15 AM</td>
+                                <td><span class="badge late" style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);">Late</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU004</td>
+                                <td>Sarah Davis</td>
+                                <td>College Day</td>
+                                <td><span style="color: #22c55e; font-weight: 600;">BSIS</span></td>
+                                <td>3rd Year</td>
+                                <td>07:58 AM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU005</td>
+                                <td>James Wilson</td>
+                                <td>College Day</td>
+                                <td><span style="color: #0066ff; font-weight: 600;">BPED</span></td>
+                                <td>4th Year</td>
+                                <td>-</td>
+                                <td><span class="badge absent" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);">Absent</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU006</td>
+                                <td>Emily Taylor</td>
+                                <td>College Day</td>
+                                <td><span style="color: #fbbf24; font-weight: 600;">ACT</span></td>
+                                <td>2nd Year</td>
+                                <td>08:20 AM</td>
+                                <td><span class="badge late" style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);">Late</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU007</td>
+                                <td>David Martinez</td>
+                                <td>College Day</td>
+                                <td><span style="color: #22c55e; font-weight: 600;">BSIS</span></td>
+                                <td>1st Year</td>
+                                <td>08:15 AM</td>
+                                <td><span class="badge late" style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);">Late</span></td>
+                            </tr>
+                            <tr>
+                                <td>STU008</td>
+                                <td>Lisa Anderson</td>
+                                <td>College Day</td>
+                                <td><span style="color: #0066ff; font-weight: 600;">BPED</span></td>
+                                <td>3rd Year</td>
+                                <td>-</td>
+                                <td><span class="badge absent" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);">Absent</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Student Management Page -->
+            <div class="page-section" id="studentsPage">
+                <div class="form-container">
+                    <h3 style="color: #00ffff; margin-bottom: 20px; font-size: 20px;">Register New Student</h3>
+                    <form id="studentForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentId">Student ID</label>
+                                <input type="text" id="studentId" placeholder="STU009" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentName">Full Name</label>
+                                <input type="text" id="studentName" placeholder="John Doe" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentCourse">Course</label>
+                                <select id="studentCourse" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                                    <option value="">Select Course</option>
+                                    <option value="BSIS">BSIS</option>
+                                    <option value="BPED">BPED</option>
+                                    <option value="ACT">ACT</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentGrade">Year Level</label>
+                                <select id="studentGrade" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                                    <option value="">Select Year Level</option>
+                                    <option value="1st Year">1st Year</option>
+                                    <option value="2nd Year">2nd Year</option>
+                                    <option value="3rd Year">3rd Year</option>
+                                    <option value="4th Year">4th Year</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentSection">Set</label>
+                                <select id="studentSection" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                                    <option value="">Select Set</option>
+                                    <option value="Set A">Set A</option>
+                                    <option value="Set B">Set B</option>
+                                    <option value="Set C">Set C</option>
+                                    <option value="Set D">Set D</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentPhone">Phone Number</label>
+                                <input type="tel" id="studentPhone" placeholder="09123456789" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentGmail">Gmail Address</label>
+                                <input type="email" id="studentGmail" placeholder="student@gmail.com" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="submitStudent">Register Student</button>
+                        <button type="button" class="btn btn-success" id="cancelEdit" style="display: none; margin-left: 10px;">Cancel Edit</button>
+                    </form>
+                    <button type="button" class="btn btn-success" id="enrollFingerBtn" style="display: none; margin-top: 15px; width: 100%;" onclick="enrollFingerprint()">🖐️ Enroll Finger</button>
+                    <div id="enrollLoading" style="display: none; margin-top: 15px; padding: 15px; background: rgba(0, 255, 255, 0.1); border-radius: 8px; text-align: center; color: #00ffff;">
+                        <p style="margin: 0;">🖐️ Place finger 2x on sensor...</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2>Student List</h2>
+                        <div class="search-bar">
+                            <input type="text" id="studentSearch" placeholder="Search students...">
+                            <button class="btn btn-primary">Search</button>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Course</th>
+                                <th>Year Level</th>
+                                <th>Set</th>
+                                <th>Phone</th>
+                                <th>Gmail</th>
+                                <th>Fingerprint ID</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTable">
+                            <tr>
+                                <td>STU001</td>
+                                <td>John Smith</td>
+                                <td>BSIS</td>
+                                <td>1st Year</td>
+                                <td>Set A</td>
+                                <td>09123456789</td>
+                                <td>john.smith@gmail.com</td>
+                                <td>-</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>STU002</td>
+                                <td>Emma Johnson</td>
+                                <td>BPED</td>
+                                <td>2nd Year</td>
+                                <td>Set B</td>
+                                <td>09234567890</td>
+                                <td>emma.johnson@gmail.com</td>
+                                <td>-</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>STU003</td>
+                                <td>Michael Brown</td>
+                                <td>ACT</td>
+                                <td>1st Year</td>
+                                <td>Set A</td>
+                                <td>09345678901</td>
+                                <td>michael.brown@gmail.com</td>
+                                <td>-</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Attendance Logs Page -->
+            <div class="page-section" id="attendancePage">
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2>Attendance History</h2>
+                        <div class="search-bar">
+                            <input type="text" id="attendanceSearch" placeholder="Search ID or Name..." oninput="searchAttendance()" style="padding: 10px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                            <input type="date" id="attendanceDate">
+                            <select id="attendanceFilter" style="padding: 10px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                                <option value="all">All Status</option>
+                                <option value="present">Present</option>
+                                <option value="late">Late</option>
+                                <option value="absent">Absent</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="filterAttendance()">Filter</button>
+                            <button class="btn btn-success" onclick="exportToCSV()" style="margin-left: 10px;">Export CSV</button>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Course</th>
+                                <th>Year Level</th>
+                                <th>Event</th>
+                                <th>Time In</th>
+                                <th>Time Out</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceHistoryTable">
+                            <tr>
+                                <td>2024-06-20</td>
+                                <td>STU001</td>
+                                <td>John Smith</td>
+                                <td>BSIS</td>
+                                <td>1st Year</td>
+                                <td>College Day</td>
+                                <td>07:45 AM</td>
+                                <td>03:30 PM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                            <tr>
+                                <td>2024-06-20</td>
+                                <td>STU002</td>
+                                <td>Emma Johnson</td>
+                                <td>BPED</td>
+                                <td>2nd Year</td>
+                                <td>College Day</td>
+                                <td>07:52 AM</td>
+                                <td>03:35 PM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                            <tr>
+                                <td>2024-06-20</td>
+                                <td>STU003</td>
+                                <td>Michael Brown</td>
+                                <td>ACT</td>
+                                <td>1st Year</td>
+                                <td>College Day</td>
+                                <td>08:20 AM</td>
+                                <td>03:40 PM</td>
+                                <td><span class="badge late" style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);">Late</span></td>
+                            </tr>
+                            <tr>
+                                <td>2024-06-19</td>
+                                <td>STU004</td>
+                                <td>Sarah Davis</td>
+                                <td>BSIS</td>
+                                <td>3rd Year</td>
+                                <td>Orientation</td>
+                                <td>08:05 AM</td>
+                                <td>03:45 PM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                            <tr>
+                                <td>2024-06-19</td>
+                                <td>STU005</td>
+                                <td>James Wilson</td>
+                                <td>BPED</td>
+                                <td>4th Year</td>
+                                <td>Orientation</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td><span class="badge absent" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);">Absent</span></td>
+                            </tr>
+                            <tr>
+                                <td>2024-06-18</td>
+                                <td>STU006</td>
+                                <td>Emily Taylor</td>
+                                <td>ACT</td>
+                                <td>2nd Year</td>
+                                <td>Sports Fest</td>
+                                <td>08:12 AM</td>
+                                <td>03:50 PM</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Page -->
+            <div class="page-section" id="reportsPage">
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2>Event Attendance</h2>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-success">Export CSV</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 20px;">
+                        <label for="eventDate">Event Date</label>
+                        <input type="date" id="eventDate" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                    </div>
+
+                    <!-- Event Cards -->
+                    <div class="event-accordion">
+                        <!-- Event 1 -->
+                        <div class="accordion-item">
+                            <div class="accordion-header" onclick="toggleAccordion(this)">
+                                <div class="accordion-content">
+                                    <h3>Orientation 2026</h3>
+                                    <p>Date: January 15, 2026 | Venue: Main Hall</p>
+                                    <p>Total Attendees: 120</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;" onclick="event.stopPropagation(); deleteEvent(this)">Delete</button>
+                                    <span class="accordion-icon">▼</span>
+                                </div>
+                            </div>
+                            <div class="accordion-body">
+                                <!-- Course Cards -->
+                                <div class="course-accordion">
+                                    <div class="accordion-item">
+                                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                                            <div class="accordion-content">
+                                                <h4>BSIS</h4>
+                                                <p>Total Students: 45</p>
+                                            </div>
+                                            <span class="accordion-icon">▼</span>
+                                        </div>
+                                        <div class="accordion-body">
+                                            <!-- Year Level Cards -->
+                                            <div class="year-accordion">
+                                                <div class="accordion-item">
+                                                    <div class="accordion-header" onclick="toggleAccordion(this)">
+                                                        <div class="accordion-content">
+                                                            <h5>1st Year</h5>
+                                                        </div>
+                                                        <span class="accordion-icon">▼</span>
+                                                    </div>
+                                                    <div class="accordion-body">
+                                                        <!-- Set Cards -->
+                                                        <div class="set-accordion">
+                                                            <div class="accordion-item">
+                                                                <div class="accordion-header" onclick="toggleAccordion(this)">
+                                                                    <div class="accordion-content">
+                                                                        <h6>Set A</h6>
+                                                                        <p>Total Students: 15 | Present: 93%</p>
+                                                                    </div>
+                                                                    <span class="accordion-icon">▼</span>
+                                                                </div>
+                                                                <div class="accordion-body">
+                                                                    <button class="btn btn-primary" style="margin-bottom: 10px; font-size: 12px; padding: 5px 10px;" onclick="printSet(this)">Print Set</button>
+                                                                    <table>
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>Student Name</th>
+                                                                                <th>Student ID</th>
+                                                                                <th>Course</th>
+                                                                                <th>Year</th>
+                                                                                <th>Set</th>
+                                                                                <th>Time In</th>
+                                                                                <th>Time Out</th>
+                                                                                <th>Status</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td>John Smith</td>
+                                                                                <td>STU001</td>
+                                                                                <td>BSIS</td>
+                                                                                <td>1st Year</td>
+                                                                                <td>Set A</td>
+                                                                                <td>07:45 AM</td>
+                                                                                <td>03:30 PM</td>
+                                                                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td>Emma Johnson</td>
+                                                                                <td>STU002</td>
+                                                                                <td>BSIS</td>
+                                                                                <td>1st Year</td>
+                                                                                <td>Set A</td>
+                                                                                <td>07:52 AM</td>
+                                                                                <td>03:35 PM</td>
+                                                                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td>Michael Brown</td>
+                                                                                <td>STU003</td>
+                                                                                <td>BSIS</td>
+                                                                                <td>1st Year</td>
+                                                                                <td>Set A</td>
+                                                                                <td>08:15 AM</td>
+                                                                                <td>03:40 PM</td>
+                                                                                <td><span class="badge late" style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);">Late</span></td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+                                                            <div class="accordion-item">
+                                                                <div class="accordion-header" onclick="toggleAccordion(this)">
+                                                                    <div class="accordion-content">
+                                                                        <h6>Set B</h6>
+                                                                        <p>Total Students: 15 | Present: 87%</p>
+                                                                    </div>
+                                                                    <span class="accordion-icon">▼</span>
+                                                                </div>
+                                                                <div class="accordion-body">
+                                                                    <button class="btn btn-primary" style="margin-bottom: 10px; font-size: 12px; padding: 5px 10px;" onclick="printSet(this)">Print Set</button>
+                                                                    <table>
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>Student Name</th>
+                                                                                <th>Student ID</th>
+                                                                                <th>Course</th>
+                                                                                <th>Year</th>
+                                                                                <th>Set</th>
+                                                                                <th>Time In</th>
+                                                                                <th>Time Out</th>
+                                                                                <th>Status</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td>Sarah Davis</td>
+                                                                                <td>STU004</td>
+                                                                                <td>BSIS</td>
+                                                                                <td>1st Year</td>
+                                                                                <td>Set B</td>
+                                                                                <td>07:58 AM</td>
+                                                                                <td>03:45 PM</td>
+                                                                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Present</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td>James Wilson</td>
+                                                                                <td>STU005</td>
+                                                                                <td>BSIS</td>
+                                                                                <td>1st Year</td>
+                                                                                <td>Set B</td>
+                                                                                <td>-</td>
+                                                                                <td>-</td>
+                                                                                <td><span class="badge absent" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);">Absent</span></td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                                            <div class="accordion-content">
+                                                <h4>BPED</h4>
+                                                <p>Total Students: 40</p>
+                                            </div>
+                                            <span class="accordion-icon">▼</span>
+                                        </div>
+                                        <div class="accordion-body">
+                                            <p>Year levels and sets will appear here when expanded</p>
+                                        </div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                                            <div class="accordion-content">
+                                                <h4>ACT</h4>
+                                                <p>Total Students: 35</p>
+                                            </div>
+                                            <span class="accordion-icon">▼</span>
+                                        </div>
+                                        <div class="accordion-body">
+                                            <p>Year levels and sets will appear here when expanded</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Event 2 -->
+                        <div class="accordion-item">
+                            <div class="accordion-header" onclick="toggleAccordion(this)">
+                                <div class="accordion-content">
+                                    <h3>Freshmen Seminar</h3>
+                                    <p>Date: February 20, 2026 | Venue: Auditorium</p>
+                                    <p>Total Attendees: 95</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;" onclick="event.stopPropagation(); deleteEvent(this)">Delete</button>
+                                    <span class="accordion-icon">▼</span>
+                                </div>
+                            </div>
+                            <div class="accordion-body">
+                                <p>Course cards will appear here when expanded</p>
+                            </div>
+                        </div>
+
+                        <!-- Event 3 -->
+                        <div class="accordion-item">
+                            <div class="accordion-header" onclick="toggleAccordion(this)">
+                                <div class="accordion-content">
+                                    <h3>Career Talk</h3>
+                                    <p>Date: March 10, 2026 | Venue: Conference Room</p>
+                                    <p>Total Attendees: 80</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;" onclick="event.stopPropagation(); deleteEvent(this)">Delete</button>
+                                    <span class="accordion-icon">▼</span>
+                                </div>
+                            </div>
+                            <div class="accordion-body">
+                                <p>Course cards will appear here when expanded</p>
+                            </div>
+                        </div>
+
+                        <!-- Event 4 -->
+                        <div class="accordion-item">
+                            <div class="accordion-header" onclick="toggleAccordion(this)">
+                                <div class="accordion-content">
+                                    <h3>Graduation Rehearsal</h3>
+                                    <p>Date: April 15, 2026 | Venue: Gymnasium</p>
+                                    <p>Total Attendees: 110</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;" onclick="event.stopPropagation(); deleteEvent(this)">Delete</button>
+                                    <span class="accordion-icon">▼</span>
+                                </div>
+                            </div>
+                            <div class="accordion-body">
+                                <p>Course cards will appear here when expanded</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Create Event Page -->
+            <div class="page-section" id="createEventPage">
+                <div class="form-container">
+                    <h3 style="color: #00ffff; margin-bottom: 20px; font-size: 20px;">Create New Event</h3>
+                    <form id="eventForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="eventName">Event Name</label>
+                                <select id="eventName" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px;">
+                                    <option value="">Select an event</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="eventDate">Event Date</label>
+                                <input type="date" id="eventDate" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="eventTime">Event Time</label>
+                                <input type="time" id="eventTime" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="eventLocation">Location</label>
+                                <input type="text" id="eventLocation" placeholder="Enter location" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="eventDescription">Description</label>
+                                <textarea id="eventDescription" placeholder="Enter event description" rows="4" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; resize: vertical;"></textarea>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="submitEvent">Create Event</button>
+                        <button type="button" class="btn btn-success" id="cancelEventEdit" style="display: none; margin-left: 10px;">Cancel Edit</button>
+                    </form>
+                </div>
+
+                <!-- Active Event Attendance Section -->
+                <div class="table-container" style="margin-top: 30px;">
+                    <div class="table-header">
+                        <h2>Active Event Attendance</h2>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-success" id="startEventBtn" onclick="startEventAttendance()" style="animation: glow 2s ease-in-out infinite alternate;">🖐️ Start Event</button>
+                            <button class="btn btn-danger" id="endEventBtn" onclick="endEventAttendance()" style="display: none;">End Event</button>
+                        </div>
+                    </div>
+                    
+                    <div id="eventStatus" style="margin-bottom: 20px; padding: 15px; background: rgba(0, 255, 255, 0.1); border-radius: 8px; display: none;">
+                        <p style="color: #00ffff; margin: 0;">🔍 Device Scanning...</p>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>ID</th>
+                                <th>Time In</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="eventAttendanceTable">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #a1a1aa;">No attendance recorded yet. Start event to begin scanning.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2>Event List</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Event Name</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Location</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="eventTable">
+                            <tr>
+                                <td>College Day</td>
+                                <td>2024-07-15</td>
+                                <td>08:00 AM</td>
+                                <td>Main Hall</td>
+                                <td>Annual college day celebration</td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Sports Fest</td>
+                                <td>2024-08-20</td>
+                                <td>09:00 AM</td>
+                                <td>Sports Complex</td>
+                                <td>Annual sports competition</td>
+                                <td><span class="badge present" style="background: rgba(0, 102, 255, 0.2); color: #0066ff; box-shadow: 0 0 10px rgba(0, 102, 255, 0.3);">Upcoming</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div class="page-section" id="settingsPage">
+                <div class="settings-group">
+                    <h3>System Settings</h3>
+                    <div class="settings-item">
+                        <label>Enable Fingerprint Scanner</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <label>Auto Time-out Detection</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <label>Email Notifications</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <label>SMS Alerts for Absent Students</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Device Settings</h3>
+                    <div class="form-group">
+                        <label for="serialPort">Serial Port</label>
+                        <select id="serialPort" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                            <option value="auto">Auto</option>
+                            <option value="COM3">COM3</option>
+                            <option value="COM4">COM4</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="baudRate">Baud Rate</label>
+                        <select id="baudRate" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                            <option value="9600">9600</option>
+                            <option value="115200">115200</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="testDeviceConnection()" style="margin-bottom: 10px;">Test Connection</button>
+                    <div id="connectionStatus" style="padding: 10px; border-radius: 8px; text-align: center; font-weight: 600; display: none;"></div>
+                    <button class="btn btn-success" onclick="saveDeviceSettings()">Save Device Settings</button>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Change Admin Password</h3>
+                    <div class="form-group">
+                        <label for="currentPassword">Current Password</label>
+                        <input type="password" id="currentPassword" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <input type="password" id="newPassword" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input type="password" id="confirmPassword" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                    </div>
+                    <button class="btn btn-primary" onclick="updateAdminPassword()">Update Password</button>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Attendance Rules</h3>
+                    <div class="form-group">
+                        <label for="lateThreshold">Late Arrival Threshold (minutes)</label>
+                        <input type="number" id="lateThreshold" value="15" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                    </div>
+                    <div class="form-group">
+                        <label for="earlyDeparture">Early Departure Threshold (minutes)</label>
+                        <input type="number" id="earlyDeparture" value="30" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                    </div>
+                    <button class="btn btn-primary">Save Settings</button>
+                </div>
+
+                <div class="settings-group" id="userManagementSection">
+                    <h3>User Management</h3>
+                    <div class="table-container" style="padding: 15px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>admin</td>
+                                    <td><span class="user-badge admin">Admin</span></td>
+                                    <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>zsc</td>
+                                    <td><span class="user-badge zsc">ZSC</span></td>
+                                    <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-success" style="margin-top: 15px;" onclick="openAddUserModal()">Add New User</button>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Event Management</h3>
+                    <div class="table-container" style="padding: 15px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Event Name</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventManagementTable">
+                                <tr>
+                                    <td>College Day</td>
+                                    <td>2024-07-15</td>
+                                    <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Sports Fest</td>
+                                    <td>2024-08-20</td>
+                                    <td><span class="badge present" style="background: rgba(0, 102, 255, 0.2); color: #0066ff; box-shadow: 0 0 10px rgba(0, 102, 255, 0.3);">Upcoming</span></td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-success" style="margin-top: 15px;" onclick="openAddEventModal()">Add New Event</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Event Modal -->
+    <div class="modal-overlay" id="addEventModal">
+        <div class="modal">
+            <h3>➕ Add New Event</h3>
+            <form id="addEventForm">
+                <div class="form-group">
+                    <label for="newEventName">Event Name</label>
+                    <input type="text" id="newEventName" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                </div>
+                <div class="form-group">
+                    <label for="newEventDate">Date</label>
+                    <input type="date" id="newEventDate" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                </div>
+                <div class="form-group">
+                    <label for="newEventDescription">Description</label>
+                    <textarea id="newEventDescription" rows="3" style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px; resize: vertical;"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Add Event</button>
+                    <button type="button" class="btn btn-danger" onclick="closeAddEventModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="modal-overlay" id="logoutModal">
+        <div class="modal">
+            <h3>🔐 Confirm Logout</h3>
+            <p>Are you sure you want to log out?</p>
+            <div class="modal-buttons">
+                <button class="btn btn-danger" id="confirmLogout">Yes, Logout</button>
+                <button class="btn btn-primary" id="cancelLogout">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div class="modal-overlay" id="addUserModal" style="display: none;">
+        <div class="modal">
+            <h3>➕ Add New User</h3>
+            <form id="addUserForm">
+                <div class="form-group">
+                    <label for="newUsername">Username</label>
+                    <input type="text" id="newUsername" placeholder="Enter username" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">Password</label>
+                    <input type="password" id="newPassword" placeholder="Enter password" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                </div>
+                <div class="form-group">
+                    <label for="newRole">Role</label>
+                    <select id="newRole" required style="width: 100%; padding: 12px 15px; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; margin-bottom: 15px;">
+                        <option value="">Select role</option>
+                        <option value="admin">Admin</option>
+                        <option value="zsc">ZSC</option>
+                    </select>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn btn-success">Add User</button>
+                    <button type="button" class="btn btn-danger" onclick="closeAddUserModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Fingerprint Scanner Modal -->
+    <div class="fingerprint-scanner" id="fingerprintScanner">
+        <div class="scanner-content">
+            <div class="fingerprint-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 4.17.52 6.04 1.53.25.13.34.43.21.67-.09.18-.26.27-.45.27zM12.01 22c-2.13 0-4.17-.52-6.04-1.53-.25-.13-.34-.43-.21-.67.09-.18.26-.27.45-.27.08 0 .16.02.23.06 1.92 1.07 3.57 1.49 5.57 1.49 1.99 0 3.86-.47 5.57-1.41.24-.13.54-.04.68.2.13.24.04.55-.2.68-1.87 1.01-3.91 1.53-6.05 1.53zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.69-3.17.24-.11.54-.02.65.22.11.24.02.54-.22.65-1.3.6-2.4 1.57-3.29 2.83-.16.23-.48.28-.7.12-.04-.02-.07-.06-.09-.09-.04-.02-.07-.06-.09-.09zM20.5 9.72c-.04.03-.07.07-.09.09-.23.16-.28.47-.12.7.89 1.26 1.99 2.23 3.29 2.83.24.11.33.41.22.65-.11.24-.41.33-.65.22-1.44-.67-2.7-1.77-3.69-3.17-.16-.23-.11-.54.12-.7.09-.06.19-.09.29-.09.04-.02.07-.06.09-.09zM3.5 14.28c.04-.03.07-.07.09-.09.23-.16.28-.47.12-.7-.89-1.26-1.99-2.23-3.29-2.83-.24-.11-.33-.41-.22-.65.11-.24.41-.33.65-.22 1.44.67 2.7 1.77 3.69 3.17.16.23.11.54-.12.7-.09.06-.19.09-.29.09-.04.02-.07.06-.09.09zM20.5 14.28c-.1 0-.2.03-.29.09-.23.16-.28.47-.12.7-.99 1.4-2.25 2.5-3.69 3.17-.24.11-.54.02-.65-.22-.11-.24-.02-.54.22-.65 1.3-.6 2.4-1.57 3.29-2.83.16-.23.48-.28.7-.12.04.02.07.06.09.09.04.02.07.06.09.09zM12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/>
+                </svg>
+                <div class="scanning-line"></div>
+            </div>
+            <h3 class="scanner-text">🖐️ Fingerprint Registration</h3>
+            <p class="scanner-status" id="scannerStatus">Place your finger to register the system</p>
+            <p class="scanner-success" id="scannerSuccess">✅ Fingerprint registered successfully!</p>
+            <button class="btn btn-primary" id="closeScanner" style="display: none; margin-top: 20px;">Complete Registration</button>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <h3>🗑️ Confirm Delete</h3>
+            <p>Are you sure you want to delete this student?</p>
+            <div class="modal-buttons">
+                <button class="btn btn-danger" id="confirmDelete">Yes, Delete</button>
+                <button class="btn btn-primary" id="cancelDelete">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+        // Password toggle functionality
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            togglePassword.textContent = type === 'password' ? '👁️' : '🙈';
+        });
+
+        // Dynamic Year Level based on Course
+        const studentCourse = document.getElementById('studentCourse');
+        const studentGrade = document.getElementById('studentGrade');
+        const studentSection = document.getElementById('studentSection');
+
+        function updateYearLevelOptions() {
+            const selectedCourse = studentCourse.value;
+            studentGrade.innerHTML = '<option value="">Select Year Level</option>';
+            
+            if (selectedCourse === 'ACT') {
+                // ACT is 2-year course
+                studentGrade.innerHTML += '<option value="1st Year">1st Year</option>';
+                studentGrade.innerHTML += '<option value="2nd Year">2nd Year</option>';
+            } else {
+                // BSIS and BPED are 4-year courses
+                studentGrade.innerHTML += '<option value="1st Year">1st Year</option>';
+                studentGrade.innerHTML += '<option value="2nd Year">2nd Year</option>';
+                studentGrade.innerHTML += '<option value="3rd Year">3rd Year</option>';
+                studentGrade.innerHTML += '<option value="4th Year">4th Year</option>';
+            }
+            // Reset Set options when Course changes
+            updateSetOptions();
+        }
+
+        function updateSetOptions() {
+            studentSection.innerHTML = '<option value="">Select Set</option>';
+            studentSection.innerHTML += '<option value="Set A">Set A</option>';
+            studentSection.innerHTML += '<option value="Set B">Set B</option>';
+            studentSection.innerHTML += '<option value="Set C">Set C</option>';
+            studentSection.innerHTML += '<option value="Set D">Set D</option>';
+        }
+
+        studentCourse.addEventListener('change', updateYearLevelOptions);
+        studentGrade.addEventListener('change', updateSetOptions);
+
+        // Student registration form with fingerprint scanner
+        const studentForm = document.getElementById('studentForm');
+        const fingerprintScanner = document.getElementById('fingerprintScanner');
+        const scannerStatus = document.getElementById('scannerStatus');
+        const scannerSuccess = document.getElementById('scannerSuccess');
+        const closeScanner = document.getElementById('closeScanner');
+        const studentTable = document.getElementById('studentTable');
+        const submitStudent = document.getElementById('submitStudent');
+        const cancelEdit = document.getElementById('cancelEdit');
+        const deleteModal = document.getElementById('deleteModal');
+        const confirmDelete = document.getElementById('confirmDelete');
+        const cancelDelete = document.getElementById('cancelDelete');
+        let editingRow = null;
+        let deletingRow = null;
+
+        studentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Show fingerprint scanner
+            fingerprintScanner.classList.add('active');
+            
+            // Simulate fingerprint scanning process
+            setTimeout(() => {
+                scannerStatus.textContent = 'Scanning fingerprint...';
+            }, 1000);
+            
+            setTimeout(() => {
+                scannerStatus.textContent = 'Processing fingerprint data...';
+            }, 2500);
+            
+            setTimeout(() => {
+                scannerStatus.style.display = 'none';
+                scannerSuccess.classList.add('active');
+                closeScanner.style.display = 'inline-block';
+            }, 4000);
+        });
+
+        closeScanner.addEventListener('click', function() {
+            // Get form values
+            const studentId = document.getElementById('studentId').value;
+            const studentName = document.getElementById('studentName').value;
+            const studentCourse = document.getElementById('studentCourse').value;
+            const studentGrade = document.getElementById('studentGrade').value;
+            const studentSection = document.getElementById('studentSection').value;
+            const studentPhone = document.getElementById('studentPhone').value;
+            const studentGmail = document.getElementById('studentGmail').value;
+            
+            const studentData = {
+                id: studentId,
+                name: studentName,
+                course: studentCourse,
+                grade: studentGrade,
+                section: studentSection,
+                phone: studentPhone,
+                gmail: studentGmail,
+                fingerprintId: '-',
+                status: 'Active'
+            };
+            
+            if (editingRow) {
+                // Update existing row
+                editingRow.innerHTML = `
+                    <td>${studentId}</td>
+                    <td>${studentName}</td>
+                    <td>${studentCourse}</td>
+                    <td>${studentGrade}</td>
+                    <td>${studentSection}</td>
+                    <td>${studentPhone}</td>
+                    <td>${studentGmail}</td>
+                    <td>-</td>
+                    <td><span class="badge present">Active</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary edit-btn" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                            <button class="btn btn-danger delete-btn" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                        </div>
+                    </td>
+                `;
+                attachButtonListeners(editingRow);
+                
+                // Update in Firebase
+                database.ref('students/' + studentId).update(studentData);
+                
+                editingRow = null;
+                submitStudent.textContent = 'Register Student';
+                cancelEdit.style.display = 'none';
+            } else {
+                // Add new row to table
+                const newRow = document.createElement('tr');
+                newRow.innerHTML = `
+                    <td>${studentId}</td>
+                    <td>${studentName}</td>
+                    <td>${studentCourse}</td>
+                    <td>${studentGrade}</td>
+                    <td>${studentSection}</td>
+                    <td>${studentPhone}</td>
+                    <td>${studentGmail}</td>
+                    <td>-</td>
+                    <td><span class="badge present">Active</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary edit-btn" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                            <button class="btn btn-danger delete-btn" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                        </div>
+                    </td>
+                `;
+                studentTable.appendChild(newRow);
+                attachButtonListeners(newRow);
+                
+                // Save to Firebase
+                database.ref('students/' + studentId).set(studentData);
+                
+                // Show Enroll Finger button after saving new student
+                document.getElementById('enrollFingerBtn').style.display = 'inline-block';
+                document.getElementById('enrollFingerBtn').dataset.studentId = studentId;
+            }
+            
+            // Reset scanner and form
+            fingerprintScanner.classList.remove('active');
+            scannerStatus.style.display = 'block';
+            scannerStatus.textContent = 'Place your finger to register the system';
+            scannerSuccess.classList.remove('active');
+            closeScanner.style.display = 'none';
+            studentForm.reset();
+        });
+
+        cancelEdit.addEventListener('click', function() {
+            editingRow = null;
+            submitStudent.textContent = 'Register Student';
+            cancelEdit.style.display = 'none';
+            studentForm.reset();
+        });
+
+        // Function to attach event listeners to edit/delete buttons
+        function attachButtonListeners(row) {
+            const editBtn = row.querySelector('.edit-btn');
+            const deleteBtn = row.querySelector('.delete-btn');
+            
+            editBtn.addEventListener('click', function() {
+                const cells = row.querySelectorAll('td');
+                document.getElementById('studentId').value = cells[0].textContent;
+                document.getElementById('studentName').value = cells[1].textContent;
+                document.getElementById('studentCourse').value = cells[2].textContent;
+                document.getElementById('studentGrade').value = cells[3].textContent;
+                document.getElementById('studentSection').value = cells[4].textContent;
+                document.getElementById('studentPhone').value = cells[5].textContent;
+                document.getElementById('studentGmail').value = cells[6].textContent;
+                
+                // Update Set options based on Course and Year Level
+                updateSetOptions();
+                
+                editingRow = row;
+                submitStudent.textContent = 'Update Student';
+                cancelEdit.style.display = 'inline-block';
+                
+                // Scroll to form
+                document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            deleteBtn.addEventListener('click', function() {
+                deletingRow = row;
+                deleteModal.classList.add('active');
+            });
+        }
+
+        // Attach listeners to existing rows
+        document.querySelectorAll('#studentTable tr').forEach(row => {
+            const editBtn = row.querySelector('.btn-primary');
+            const deleteBtn = row.querySelector('.btn-danger');
+            if (editBtn && deleteBtn) {
+                editBtn.classList.add('edit-btn');
+                deleteBtn.classList.add('delete-btn');
+                attachButtonListeners(row);
+            }
+        });
+
+        // Delete modal handlers
+        cancelDelete.addEventListener('click', function() {
+            deleteModal.classList.remove('active');
+            deletingRow = null;
+        });
+
+        confirmDelete.addEventListener('click', function() {
+            if (deletingRow) {
+                const studentId = deletingRow.getElementsByTagName('td')[0].textContent;
+                
+                // Delete from Firebase
+                database.ref('students/' + studentId).remove();
+                
+                deletingRow.remove();
+                deleteModal.classList.remove('active');
+                deletingRow = null;
+            }
+        });
+
+        // Close delete modal when clicking outside
+        deleteModal.addEventListener('click', function(e) {
+            if (e.target === deleteModal) {
+                deleteModal.classList.remove('active');
+                deletingRow = null;
+            }
+        });
+
+        // Event form functionality
+        const eventForm = document.getElementById('eventForm');
+        const eventTable = document.getElementById('eventTable');
+        const submitEvent = document.getElementById('submitEvent');
+        const cancelEventEdit = document.getElementById('cancelEventEdit');
+        let editingEventRow = null;
+
+        eventForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const eventName = document.getElementById('eventName').value;
+            const eventDate = document.getElementById('eventDate').value;
+            const eventTime = document.getElementById('eventTime').value;
+            const eventLocation = document.getElementById('eventLocation').value;
+            const eventDescription = document.getElementById('eventDescription').value;
+            
+            if (editingEventRow) {
+                // Update existing row
+                editingEventRow.innerHTML = `
+                    <td>${eventName}</td>
+                    <td>${eventDate}</td>
+                    <td>${eventTime}</td>
+                    <td>${eventLocation}</td>
+                    <td>${eventDescription}</td>
+                    <td><span class="badge present" style="background: rgba(0, 102, 255, 0.2); color: #0066ff; box-shadow: 0 0 10px rgba(0, 102, 255, 0.3);">Upcoming</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary event-edit-btn" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                            <button class="btn btn-danger event-delete-btn" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                        </div>
+                    </td>
+                `;
+                attachEventButtonListeners(editingEventRow);
+                editingEventRow = null;
+                submitEvent.textContent = 'Create Event';
+                cancelEventEdit.style.display = 'none';
+            } else {
+                // Add new row to table
+                const newRow = document.createElement('tr');
+                newRow.innerHTML = `
+                    <td>${eventName}</td>
+                    <td>${eventDate}</td>
+                    <td>${eventTime}</td>
+                    <td>${eventLocation}</td>
+                    <td>${eventDescription}</td>
+                    <td><span class="badge present" style="background: rgba(0, 102, 255, 0.2); color: #0066ff; box-shadow: 0 0 10px rgba(0, 102, 255, 0.3);">Upcoming</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary event-edit-btn" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                            <button class="btn btn-danger event-delete-btn" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                        </div>
+                    </td>
+                `;
+                eventTable.appendChild(newRow);
+                attachEventButtonListeners(newRow);
+            }
+            
+            // Reset form
+            eventForm.reset();
+        });
+
+        cancelEventEdit.addEventListener('click', function() {
+            editingEventRow = null;
+            submitEvent.textContent = 'Create Event';
+            cancelEventEdit.style.display = 'none';
+            eventForm.reset();
+        });
+
+        // Function to attach event listeners to edit/delete buttons
+        function attachEventButtonListeners(row) {
+            const editBtn = row.querySelector('.event-edit-btn');
+            const deleteBtn = row.querySelector('.event-delete-btn');
+            
+            editBtn.addEventListener('click', function() {
+                const cells = row.querySelectorAll('td');
+                document.getElementById('eventName').value = cells[0].textContent;
+                document.getElementById('eventDate').value = cells[1].textContent;
+                document.getElementById('eventTime').value = cells[2].textContent;
+                document.getElementById('eventLocation').value = cells[3].textContent;
+                document.getElementById('eventDescription').value = cells[4].textContent;
+                
+                editingEventRow = row;
+                submitEvent.textContent = 'Update Event';
+                cancelEventEdit.style.display = 'inline-block';
+                
+                // Scroll to form
+                document.querySelector('#createEventPage .form-container').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            deleteBtn.addEventListener('click', function() {
+                deletingRow = row;
+                deleteModal.classList.add('active');
+            });
+        }
+
+        // Attach listeners to existing event rows
+        document.querySelectorAll('#eventTable tr').forEach(row => {
+            const editBtn = row.querySelector('.btn-primary');
+            const deleteBtn = row.querySelector('.btn-danger');
+            if (editBtn && deleteBtn) {
+                editBtn.classList.add('event-edit-btn');
+                deleteBtn.classList.add('event-delete-btn');
+                attachEventButtonListeners(row);
+            }
+        });
+
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5M5bTe8M0n1tpt8M2qXwGfJGKLYTZHkA",
+            authDomain: "fingerprinteventattendance.firebaseapp.com",
+            databaseURL: "https://fingerprinteventattendance-default-rtdb.firebaseio.com",
+            projectId: "fingerprinteventattendance",
+            storageBucket: "fingerprinteventattendance.firebasestorage.app",
+            messagingSenderId: "875153524538",
+            appId: "1:875153524538:web:1030f97b6de3769afff203",
+            measurementId: "G-PQZ4FTSEME"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Login functionality
+        const loginForm = document.getElementById('loginForm');
+        const loginPage = document.getElementById('loginPage');
+        const dashboard = document.getElementById('dashboard');
+        const errorMessage = document.getElementById('errorMessage');
+        let currentUser = null;
+        let currentUserRole = null;
+
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (username === 'admin' && password === 'admin123') {
+                currentUser = 'admin';
+                currentUserRole = 'admin';
+                localStorage.setItem('currentUser', 'admin');
+                loginPage.style.display = 'none';
+                dashboard.style.display = 'block';
+                errorMessage.style.display = 'none';
+                updateUserRoleDisplay();
+                updateNavForRole();
+            } else if (username === 'zsc' && password === 'zsc123') {
+                currentUser = 'zsc';
+                currentUserRole = 'zsc';
+                localStorage.setItem('currentUser', 'zsc');
+                loginPage.style.display = 'none';
+                dashboard.style.display = 'block';
+                errorMessage.style.display = 'none';
+                updateUserRoleDisplay();
+                updateNavForRole();
+            } else {
+                errorMessage.style.display = 'block';
+            }
+        });
+
+        function updateUserRoleDisplay() {
+            const userRoleElement = document.getElementById('userRole');
+            if (currentUserRole === 'admin') {
+                userRoleElement.innerHTML = '<span class="user-badge admin">Admin</span>';
+            } else if (currentUserRole === 'zsc') {
+                userRoleElement.innerHTML = '<span class="user-badge zsc">ZSC Student Council</span>';
+            }
+        }
+
+        function updateNavForRole() {
+            const settingsNav = document.getElementById('settingsNav');
+            if (currentUserRole === 'zsc') {
+                settingsNav.classList.add('hidden');
+            } else {
+                settingsNav.classList.remove('hidden');
+            }
+        }
+
+        // Navigation
+        const navItems = document.querySelectorAll('.nav-item[data-page]');
+        const pageSections = document.querySelectorAll('.page-section');
+        const pageTitle = document.getElementById('pageTitle');
+
+        const pageTitles = {
+            'dashboard': 'Dashboard',
+            'students': 'Student Management',
+            'attendance': 'Attendance Logs',
+            'reports': 'Reports',
+            'createEvent': 'Create Event',
+            'settings': 'Settings'
+        };
+
+        navItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const page = this.getAttribute('data-page');
+                
+                // Update active nav item
+                navItems.forEach(nav => nav.classList.remove('active'));
+                this.classList.add('active');
+
+                // Show corresponding page
+                pageSections.forEach(section => section.classList.remove('active'));
+                document.getElementById(page + 'Page').classList.add('active');
+
+                // Update page title
+                pageTitle.textContent = pageTitles[page];
+            });
+        });
+
+        // Logout functionality
+        const logoutBtn = document.getElementById('logoutBtn');
+        const logoutModal = document.getElementById('logoutModal');
+        const confirmLogout = document.getElementById('confirmLogout');
+        const cancelLogout = document.getElementById('cancelLogout');
+
+        logoutBtn.addEventListener('click', function() {
+            logoutModal.classList.add('active');
+        });
+
+        cancelLogout.addEventListener('click', function() {
+            logoutModal.classList.remove('active');
+        });
+
+        confirmLogout.addEventListener('click', function() {
+            logoutModal.classList.remove('active');
+            dashboard.style.display = 'none';
+            loginPage.style.display = 'flex';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            errorMessage.style.display = 'none';
+            currentUser = null;
+            currentUserRole = null;
+            localStorage.removeItem('currentUser');
+            
+            // Reset nav visibility
+            const settingsNav = document.getElementById('settingsNav');
+            settingsNav.classList.remove('hidden');
+        });
+
+        // Close modal when clicking outside
+        logoutModal.addEventListener('click', function(e) {
+            if (e.target === logoutModal) {
+                logoutModal.classList.remove('active');
+            }
+        });
+
+        // Update date and time
+        function updateDateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', options);
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        });
+    </script>
+    <script>
+        // Delete event function (global scope)
+        function deleteEvent(button) {
+            const eventItem = button.closest('.accordion-item');
+            const eventName = eventItem.querySelector('h3').textContent;
+            
+            if (confirm(`Are you sure you want to delete "${eventName}"? This action cannot be undone.`)) {
+                eventItem.remove();
+            }
+        }
+
+        // Accordion toggle function (global scope)
+        function toggleAccordion(header) {
+            const item = header.parentElement;
+            const body = item.querySelector('.accordion-body');
+            const isActive = item.classList.contains('active');
+
+            // Close all siblings at the same level
+            const parent = item.parentElement;
+            const siblings = parent.querySelectorAll('.accordion-item');
+            siblings.forEach(sibling => {
+                sibling.classList.remove('active');
+                const siblingBody = sibling.querySelector('.accordion-body');
+                if (siblingBody) {
+                    siblingBody.classList.remove('active');
+                }
+            });
+
+            // Toggle current item
+            if (!isActive) {
+                item.classList.add('active');
+                if (body) {
+                    body.classList.add('active');
+                }
+            }
+        }
+
+        // Print set function (global scope)
+        function printSet(button) {
+            const table = button.nextElementSibling;
+            const printContent = table.outerHTML;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Set Attendance Report</title>
+                    <style>
+                        body {
+                            font-family: 'Times New Roman', Times, serif;
+                            background: white;
+                            color: black;
+                            padding: 20px;
+                        }
+                        h1 {
+                            text-align: center;
+                            margin-bottom: 10px;
+                        }
+                        .header-info {
+                            text-align: center;
+                            margin-bottom: 20px;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-top: 20px;
+                        }
+                        th, td {
+                            border: 1px solid black;
+                            padding: 8px;
+                            text-align: left;
+                        }
+                        th {
+                            background-color: #f0f0f0;
+                        }
+                        @media print {
+                            body {
+                                background: white;
+                                color: black;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1>College Name - Event Attendance Report</h1>
+                    <div class="header-info">
+                        <p>Date Printed: ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    </div>
+                    ${printContent}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Event attendance functions
+        let eventScanningInterval = null;
+        let eventAttendanceData = [];
+
+        function startEventAttendance() {
+            const startBtn = document.getElementById('startEventBtn');
+            startBtn.textContent = 'SCANNING ACTIVE ●';
+            startBtn.classList.remove('btn-success');
+            startBtn.classList.add('btn-danger');
+            startBtn.style.animation = 'blink 1s ease-in-out infinite';
+            
+            localStorage.setItem('scanningMode', 'true');
+            
+            document.getElementById('startEventBtn').style.display = 'inline-block';
+            document.getElementById('endEventBtn').style.display = 'inline-block';
+            document.getElementById('eventStatus').style.display = 'block';
+            document.getElementById('eventStatus').innerHTML = '<p style="color: #00ffff; margin: 0;">🔍 Waiting for fingerprints...</p>';
+            
+            // Clear existing attendance
+            eventAttendanceData = [];
+            document.getElementById('eventAttendanceTable').innerHTML = '';
+            
+            // Simulate fingerprint scanning
+            eventScanningInterval = setInterval(simulateFingerprintScan, 3000);
+        }
+
+        function endEventAttendance() {
+            clearInterval(eventScanningInterval);
+            
+            const startBtn = document.getElementById('startEventBtn');
+            startBtn.textContent = '🖐️ Start Event';
+            startBtn.classList.remove('btn-danger');
+            startBtn.classList.add('btn-success');
+            startBtn.style.animation = 'glow 2s ease-in-out infinite alternate';
+            
+            localStorage.setItem('scanningMode', 'false');
+            
+            document.getElementById('startEventBtn').style.display = 'inline-block';
+            document.getElementById('endEventBtn').style.display = 'none';
+            document.getElementById('eventStatus').style.display = 'none';
+            
+            // Mark remaining students as absent
+            markAbsentStudents();
+        }
+
+        function simulateFingerprintScan() {
+            // Simulate random student fingerprint detection
+            const students = [
+                { id: 'STU001', name: 'John Smith' },
+                { id: 'STU002', name: 'Emma Johnson' },
+                { id: 'STU003', name: 'Michael Brown' },
+                { id: 'STU004', name: 'Sarah Davis' },
+                { id: 'STU005', name: 'James Wilson' }
+            ];
+            
+            const randomStudent = students[Math.floor(Math.random() * students.length)];
+            
+            // Check if student already scanned
+            if (!eventAttendanceData.find(s => s.id === randomStudent.id)) {
+                const now = new Date();
+                const timeIn = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                
+                // Check if late (after 08:15 AM)
+                const eventTime = '08:15 AM';
+                const isLate = isTimeLate(timeIn, eventTime);
+                
+                const attendance = {
+                    id: randomStudent.id,
+                    name: randomStudent.name,
+                    timeIn: timeIn,
+                    status: isLate ? 'Late' : 'Present'
+                };
+                
+                eventAttendanceData.push(attendance);
+                addAttendanceToTable(attendance);
+                showAttendancePopup(attendance);
+            }
+        }
+
+        function isTimeLate(timeIn, eventTime) {
+            // Convert to 24-hour format for comparison
+            const timeIn24 = convertTo24Hour(timeIn);
+            const eventTime24 = convertTo24Hour(eventTime);
+            return timeIn24 > eventTime24;
+        }
+
+        function convertTo24Hour(time12) {
+            const [time, period] = time12.split(' ');
+            let [hours, minutes] = time.split(':');
+            hours = parseInt(hours);
+            
+            if (period === 'PM' && hours !== 12) {
+                hours += 12;
+            } else if (period === 'AM' && hours === 12) {
+                hours = 0;
+            }
+            
+            return hours * 60 + parseInt(minutes);
+        }
+
+        function addAttendanceToTable(attendance) {
+            const table = document.getElementById('eventAttendanceTable');
+            
+            // Clear placeholder if exists
+            if (table.querySelector('td[colspan="4"]')) {
+                table.innerHTML = '';
+            }
+            
+            const row = document.createElement('tr');
+            const statusColor = attendance.status === 'Present' ? '#22c55e' : 
+                              attendance.status === 'Late' ? '#fbbf24' : '#ef4444';
+            const statusBg = attendance.status === 'Present' ? 'rgba(34, 197, 94, 0.2)' : 
+                            attendance.status === 'Late' ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+            const statusShadow = attendance.status === 'Present' ? 'rgba(34, 197, 94, 0.3)' : 
+                                 attendance.status === 'Late' ? 'rgba(251, 191, 36, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+            
+            row.innerHTML = `
+                <td>${attendance.name}</td>
+                <td>${attendance.id}</td>
+                <td>${attendance.timeIn}</td>
+                <td><span class="badge" style="background: ${statusBg}; color: ${statusColor}; box-shadow: 0 0 10px ${statusShadow};">${attendance.status}</span></td>
+            `;
+            table.appendChild(row);
+            
+            // Save to Firebase
+            const attendanceId = Date.now().toString();
+            const eventName = document.getElementById('eventName').value || 'Event';
+            const attendanceData = {
+                id: attendanceId,
+                studentId: attendance.id,
+                studentName: attendance.name,
+                event: eventName,
+                date: new Date().toISOString().split('T')[0],
+                timeIn: attendance.timeIn,
+                status: attendance.status
+            };
+            database.ref('attendanceLogs/' + attendanceId).set(attendanceData);
+        }
+
+        function showAttendancePopup(attendance) {
+            const popup = document.createElement('div');
+            popup.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: rgba(34, 197, 94, 0.9);
+                color: white;
+                padding: 15px 20px;
+                border-radius: 8px;
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+            `;
+            popup.innerHTML = `✓ Present - ${attendance.name} [${attendance.timeIn}]`;
+            document.body.appendChild(popup);
+            
+            setTimeout(() => {
+                popup.remove();
+            }, 3000);
+        }
+
+        function markAbsentStudents() {
+            // Get all registered students
+            const allStudents = [
+                { id: 'STU001', name: 'John Smith' },
+                { id: 'STU002', name: 'Emma Johnson' },
+                { id: 'STU003', name: 'Michael Brown' },
+                { id: 'STU004', name: 'Sarah Davis' },
+                { id: 'STU005', name: 'James Wilson' }
+            ];
+            
+            // Mark absent students
+            allStudents.forEach(student => {
+                if (!eventAttendanceData.find(s => s.id === student.id)) {
+                    const attendance = {
+                        id: student.id,
+                        name: student.name,
+                        timeIn: '-',
+                        status: 'Absent'
+                    };
+                    eventAttendanceData.push(attendance);
+                    addAttendanceToTable(attendance);
+                }
+            });
+        }
+
+        // Add animation keyframes
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+            }
+            @keyframes slideOut {
+                from {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+                to {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+            }
+            @keyframes glow {
+                from {
+                    box-shadow: 0 0 5px #00ffff, 0 0 10px #00ffff, 0 0 15px #00ffff;
+                }
+                to {
+                    box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff, 0 0 30px #00ffff;
+                }
+            }
+            @keyframes blink {
+                0%, 100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.3;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Add User Modal functions
+        function openAddUserModal() {
+            document.getElementById('addUserModal').style.display = 'block';
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('addUserModal').style.display = 'none';
+            document.getElementById('addUserForm').reset();
+        }
+
+        function openAddEventModal() {
+            document.getElementById('addEventModal').style.display = 'block';
+        }
+
+        function closeAddEventModal() {
+            document.getElementById('addEventModal').style.display = 'none';
+            document.getElementById('addEventForm').reset();
+        }
+
+        document.getElementById('addEventForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const eventName = document.getElementById('newEventName').value;
+            const eventDate = document.getElementById('newEventDate').value;
+            const eventDescription = document.getElementById('newEventDescription').value;
+
+            const eventTable = document.getElementById('eventManagementTable');
+            const newRow = document.createElement('tr');
+            
+            // Determine status based on date
+            const today = new Date().toISOString().split('T')[0];
+            let status = 'Upcoming';
+            let statusColor = '#0066ff';
+            if (eventDate < today) {
+                status = 'Completed';
+                statusColor = '#9ca3af';
+            } else if (eventDate === today) {
+                status = 'Active';
+                statusColor = '#22c55e';
+            }
+            
+            newRow.innerHTML = `
+                <td>${eventName}</td>
+                <td>${eventDate}</td>
+                <td><span class="badge present" style="background: rgba(${parseInt(statusColor.slice(1,3), 16)}, ${parseInt(statusColor.slice(3,5), 16)}, ${parseInt(statusColor.slice(5,7), 16)}, 0.2); color: ${statusColor}; box-shadow: 0 0 10px rgba(${parseInt(statusColor.slice(1,3), 16)}, ${parseInt(statusColor.slice(3,5), 16)}, ${parseInt(statusColor.slice(5,7), 16)}, 0.3);">${status}</span></td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                    </div>
+                </td>
+            `;
+            eventTable.appendChild(newRow);
+            
+            // Save to Firebase
+            saveEventsToFirebase();
+            
+            // Update Create Event dropdown
+            updateCreateEventDropdown();
+            
+            // Update Event Name dropdown
+            populateEventNameDropdown();
+            
+            closeAddEventModal();
+            showToast('Event added successfully!');
+        });
+
+        function updateCreateEventDropdown() {
+            const eventTable = document.getElementById('eventManagementTable');
+            const rows = eventTable.getElementsByTagName('tr');
+            const createEventDropdown = document.getElementById('createEventSelect');
+            
+            // Clear existing options except the first one
+            while (createEventDropdown.options.length > 1) {
+                createEventDropdown.remove(1);
+            }
+            
+            // Add events from Event Management table
+            for (let i = 0; i < rows.length; i++) {
+                const eventName = rows[i].getElementsByTagName('td')[0].textContent;
+                const option = document.createElement('option');
+                option.value = eventName;
+                option.textContent = eventName;
+                createEventDropdown.appendChild(option);
+            }
+        }
+
+        function saveEventsToFirebase() {
+            const eventTable = document.getElementById('eventManagementTable');
+            const rows = eventTable.getElementsByTagName('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName('td');
+                if (cells.length > 0) {
+                    const eventName = cells[0].textContent;
+                    const eventData = {
+                        name: eventName,
+                        date: cells[1].textContent,
+                        status: cells[2].textContent.trim()
+                    };
+                    database.ref('events/' + eventName).set(eventData);
+                }
+            }
+        }
+
+        function loadEventsFromFirebase() {
+            database.ref('events').on('value', function(snapshot) {
+                const eventTable = document.getElementById('eventManagementTable');
+                eventTable.innerHTML = '';
+                
+                const events = snapshot.val();
+                if (events) {
+                    Object.keys(events).forEach(eventName => {
+                        const event = events[eventName];
+                        const today = new Date().toISOString().split('T')[0];
+                        let status = event.status;
+                        let statusColor = '#0066ff';
+                        if (event.date < today) {
+                            status = 'Completed';
+                            statusColor = '#9ca3af';
+                        } else if (event.date === today) {
+                            status = 'Active';
+                            statusColor = '#22c55e';
+                        }
+                        
+                        const newRow = document.createElement('tr');
+                        newRow.innerHTML = `
+                            <td>${event.name}</td>
+                            <td>${event.date}</td>
+                            <td><span class="badge present" style="background: rgba(${parseInt(statusColor.slice(1,3), 16)}, ${parseInt(statusColor.slice(3,5), 16)}, ${parseInt(statusColor.slice(5,7), 16)}, 0.2); color: ${statusColor}; box-shadow: 0 0 10px rgba(${parseInt(statusColor.slice(1,3), 16)}, ${parseInt(statusColor.slice(3,5), 16)}, ${parseInt(statusColor.slice(5,7), 16)}, 0.3);">${status}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                </div>
+                            </td>
+                        `;
+                        eventTable.appendChild(newRow);
+                    });
+                }
+                
+                // Update dropdowns after loading
+                updateCreateEventDropdown();
+                populateEventNameDropdown();
+            });
+        }
+
+        function populateEventNameDropdown() {
+            const eventNameDropdown = document.getElementById('eventName');
+            
+            // Clear existing options except the first one
+            while (eventNameDropdown.options.length > 1) {
+                eventNameDropdown.remove(1);
+            }
+            
+            // Load from Firebase
+            database.ref('events').once('value', function(snapshot) {
+                const events = snapshot.val();
+                if (events) {
+                    Object.keys(events).forEach(eventName => {
+                        const option = document.createElement('option');
+                        option.value = eventName;
+                        option.textContent = eventName;
+                        eventNameDropdown.appendChild(option);
+                    });
+                }
+            });
+        }
+
+        // Handle Add User form submission
+        document.getElementById('addUserForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('newUsername').value;
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            
+            // Save to Firebase
+            const userData = {
+                username: username,
+                password: password,
+                role: role,
+                status: 'Active'
+            };
+            database.ref('users/' + username).set(userData);
+            
+            // Add new user to the table
+            const userTable = document.querySelector('.settings-group table tbody');
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td>${username}</td>
+                <td><span class="user-badge ${role}">${role === 'admin' ? 'Admin' : 'ZSC'}</span></td>
+                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">Active</span></td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                    </div>
+                </td>
+            `;
+            userTable.appendChild(newRow);
+            
+            // Close modal and reset form
+            closeAddUserModal();
+            
+            // Show success message
+            alert('User added successfully!');
+        });
+
+        // Hide User Management section for ZSC users
+        function checkUserRoleAndHideUserManagement() {
+            const currentUser = localStorage.getItem('currentUser');
+            if (currentUser === 'zsc') {
+                const userManagementSection = document.getElementById('userManagementSection');
+                if (userManagementSection) {
+                    userManagementSection.style.display = 'none';
+                }
+            }
+        }
+
+        // Load users from Firebase
+        function loadUsersFromFirebase() {
+            database.ref('users').on('value', function(snapshot) {
+                const userTable = document.querySelector('.settings-group table tbody');
+                if (userTable) {
+                    userTable.innerHTML = '';
+                    
+                    const users = snapshot.val();
+                    if (users) {
+                        Object.keys(users).forEach(username => {
+                            const user = users[username];
+                            const newRow = document.createElement('tr');
+                            newRow.innerHTML = `
+                                <td>${user.username}</td>
+                                <td><span class="user-badge ${user.role}">${user.role === 'admin' ? 'Admin' : 'ZSC'}</span></td>
+                                <td><span class="badge present" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">${user.status}</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            `;
+                            userTable.appendChild(newRow);
+                        });
+                    }
+                }
+            });
+        }
+
+        // Call the function when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            checkUserRoleAndHideUserManagement();
+            loadDeviceSettings();
+            updateCreateEventDropdown();
+            updateNavForRole();
+            loadEventsFromFirebase();
+            loadStudentsFromFirebase();
+            loadAttendanceLogsFromFirebase();
+            loadUsersFromFirebase();
+        });
+
+        // Load students from Firebase
+        function loadStudentsFromFirebase() {
+            database.ref('students').on('value', function(snapshot) {
+                const studentTable = document.getElementById('studentTable');
+                studentTable.innerHTML = '';
+                
+                const students = snapshot.val();
+                if (students) {
+                    Object.keys(students).forEach(studentId => {
+                        const student = students[studentId];
+                        const newRow = document.createElement('tr');
+                        newRow.innerHTML = `
+                            <td>${student.id}</td>
+                            <td>${student.name}</td>
+                            <td>${student.course}</td>
+                            <td>${student.grade}</td>
+                            <td>${student.section}</td>
+                            <td>${student.phone}</td>
+                            <td>${student.gmail}</td>
+                            <td>${student.fingerprintId || '-'}</td>
+                            <td><span class="badge present">${student.status}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary edit-btn" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                                    <button class="btn btn-danger delete-btn" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                                </div>
+                            </td>
+                        `;
+                        studentTable.appendChild(newRow);
+                        attachButtonListeners(newRow);
+                    });
+                }
+            });
+        }
+
+        // Load attendance logs from Firebase
+        function loadAttendanceLogsFromFirebase() {
+            database.ref('attendanceLogs').on('value', function(snapshot) {
+                const attendanceTable = document.getElementById('attendanceHistoryTable');
+                attendanceTable.innerHTML = '';
+                
+                const logs = snapshot.val();
+                if (logs) {
+                    Object.keys(logs).forEach(logId => {
+                        const log = logs[logId];
+                        const newRow = document.createElement('tr');
+                        const statusColor = log.status === 'Present' ? '#22c55e' : 
+                                          log.status === 'Late' ? '#fbbf24' : '#ef4444';
+                        const statusBg = log.status === 'Present' ? 'rgba(34, 197, 94, 0.2)' : 
+                                        log.status === 'Late' ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+                        const statusShadow = log.status === 'Present' ? 'rgba(34, 197, 94, 0.3)' : 
+                                             log.status === 'Late' ? 'rgba(251, 191, 36, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+                        
+                        newRow.innerHTML = `
+                            <td>${log.date}</td>
+                            <td>${log.studentId}</td>
+                            <td>${log.studentName}</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>${log.event}</td>
+                            <td>${log.timeIn}</td>
+                            <td>-</td>
+                            <td><span class="badge" style="background: ${statusBg}; color: ${statusColor}; box-shadow: 0 0 10px ${statusShadow};">${log.status}</span></td>
+                        `;
+                        attendanceTable.appendChild(newRow);
+                    });
+                }
+            });
+        }
+
+        // Search Attendance function (live filtering)
+        function searchAttendance() {
+            const searchTerm = document.getElementById('attendanceSearch').value.toLowerCase();
+            const table = document.getElementById('attendanceHistoryTable');
+            const rows = table.getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                const idCell = rows[i].getElementsByTagName('td')[1];
+                const nameCell = rows[i].getElementsByTagName('td')[2];
+                
+                if (idCell && nameCell) {
+                    const idText = idCell.textContent || idCell.innerText;
+                    const nameText = nameCell.textContent || nameCell.innerText;
+                    
+                    // Check if search term matches ID or Name
+                    const idMatch = idText.toLowerCase().includes(searchTerm);
+                    const nameMatch = nameText.toLowerCase().includes(searchTerm);
+                    
+                    // Show/hide row based on search
+                    if (idMatch || nameMatch) {
+                        rows[i].style.display = '';
+                    } else {
+                        rows[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        // Filter Attendance function
+        function filterAttendance() {
+            const dateFilter = document.getElementById('attendanceDate').value;
+            const statusFilter = document.getElementById('attendanceFilter').value;
+            const table = document.getElementById('attendanceHistoryTable');
+            const rows = table.getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                const dateCell = rows[i].getElementsByTagName('td')[0];
+                const statusCell = rows[i].getElementsByTagName('td')[8];
+                
+                if (dateCell && statusCell) {
+                    const dateValue = dateCell.textContent || dateCell.innerText;
+                    const statusText = statusCell.textContent || statusCell.innerText;
+                    
+                    let dateMatch = true;
+                    let statusMatch = true;
+                    
+                    // Check date filter
+                    if (dateFilter) {
+                        dateMatch = dateValue === dateFilter;
+                    }
+                    
+                    // Check status filter
+                    if (statusFilter !== 'all') {
+                        statusMatch = statusText.toLowerCase() === statusFilter.toLowerCase();
+                    }
+                    
+                    // Show/hide row based on filters
+                    if (dateMatch && statusMatch) {
+                        rows[i].style.display = '';
+                    } else {
+                        rows[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        // Export to CSV function
+        function exportToCSV() {
+            const table = document.getElementById('attendanceHistoryTable');
+            const rows = table.getElementsByTagName('tr');
+            
+            // Get only visible (filtered) rows
+            const visibleRows = Array.from(rows).filter(row => row.style.display !== 'none');
+            
+            // Create CSV header
+            let csv = 'Date,ID,Name,Course,Year,Event,Time In,Time Out,Status\n';
+            
+            // Add data rows
+            for (let i = 0; i < visibleRows.length; i++) {
+                const cells = visibleRows[i].getElementsByTagName('td');
+                if (cells.length > 0) {
+                    const date = cells[0].textContent.trim();
+                    const id = cells[1].textContent.trim();
+                    const name = cells[2].textContent.trim();
+                    const course = cells[3].textContent.trim();
+                    const year = cells[4].textContent.trim();
+                    const event = cells[5].textContent.trim();
+                    const timeIn = cells[6].textContent.trim();
+                    const timeOut = cells[7].textContent.trim();
+                    const status = cells[8].textContent.trim();
+                    
+                    csv += `${date},${id},${name},${course},${year},${event},${timeIn},${timeOut},${status}\n`;
+                }
+            }
+            
+            // Create download link
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            // Generate filename with current date
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const filename = `attendance_logs_${year}-${month}-${day}.csv`;
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Device Settings functions
+        function testDeviceConnection() {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.textContent = 'Testing...';
+            statusDiv.style.background = 'rgba(251, 191, 36, 0.2)';
+            statusDiv.style.color = '#fbbf24';
+
+            // Simulate connection test
+            setTimeout(() => {
+                // Check if port is connected
+                if (port && port.readable) {
+                    statusDiv.textContent = 'Connected';
+                    statusDiv.style.background = 'rgba(34, 197, 94, 0.2)';
+                    statusDiv.style.color = '#22c55e';
+                } else {
+                    statusDiv.textContent = 'Failed - No device connected';
+                    statusDiv.style.background = 'rgba(239, 68, 68, 0.2)';
+                    statusDiv.style.color = '#ef4444';
+                }
+            }, 1000);
+        }
+
+        function saveDeviceSettings() {
+            const serialPort = document.getElementById('serialPort').value;
+            const baudRate = document.getElementById('baudRate').value;
+
+            // Save to localStorage
+            localStorage.setItem('deviceSerialPort', serialPort);
+            localStorage.setItem('deviceBaudRate', baudRate);
+
+            showToast('Device settings saved successfully!');
+        }
+
+        function loadDeviceSettings() {
+            const serialPort = localStorage.getItem('deviceSerialPort');
+            const baudRate = localStorage.getItem('deviceBaudRate');
+
+            if (serialPort) {
+                document.getElementById('serialPort').value = serialPort;
+            }
+            if (baudRate) {
+                document.getElementById('baudRate').value = baudRate;
+            }
+        }
+
+        function updateAdminPassword() {
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            // Validation
+            if (!currentPassword || !newPassword || !confirmPassword) {
+                showToast('Please fill in all password fields');
+                return;
+            }
+
+            if (currentPassword !== users.admin.password) {
+                showToast('Current password is incorrect');
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                showToast('New passwords do not match');
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                showToast('New password must be at least 6 characters');
+                return;
+            }
+
+            // Update password
+            users.admin.password = newPassword;
+            showToast('Password updated successfully!');
+
+            // Clear fields
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+        }
+
+        // WebSerial Device Connection
+        let port = null;
+        let reader = null;
+        let writer = null;
+
+        async function connectDevice() {
+            try {
+                // Check if WebSerial is supported
+                if (!navigator.serial) {
+                    alert('WebSerial is not supported in this browser. Please use Chrome or Edge.');
+                    return;
+                }
+
+                // Request port selection
+                port = await navigator.serial.requestPort();
+                
+                // Open the port with default settings
+                await port.open({ baudRate: 9600 });
+                
+                // Update status to Connected
+                updateDeviceStatus(true);
+                
+                alert('Device connected successfully!');
+                
+                // Start reading from the device
+                readFromPort();
+                
+            } catch (error) {
+                console.error('Failed to connect to device:', error);
+                alert('Failed to connect to device. Please try again.');
+                updateDeviceStatus(false);
+            }
+        }
+
+        function updateDeviceStatus(connected) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            if (connected) {
+                statusDot.style.background = '#22c55e';
+                statusText.textContent = 'Connected';
+            } else {
+                statusDot.style.background = '#ef4444';
+                statusText.textContent = 'Disconnected';
+            }
+        }
+
+        async function readFromPort() {
+            if (!port) return;
+            
+            try {
+                while (port.readable) {
+                    reader = port.readable.getReader();
+                    
+                    try {
+                        while (true) {
+                            const { value, done } = await reader.read();
+                            if (done) {
+                                break;
+                            }
+                            // Process the data from the device
+                            const textDecoder = new TextDecoder();
+                            const data = textDecoder.decode(value);
+                            console.log('Received data:', data);
+                            // Handle the fingerprint data here
+                        }
+                    } catch (error) {
+                        console.error('Error reading from port:', error);
+                    } finally {
+                        reader.releaseLock();
+                    }
+                }
+            } catch (error) {
+                console.error('Error in readFromPort:', error);
+            }
+        }
+
+        async function disconnectDevice() {
+            if (port) {
+                try {
+                    if (reader) {
+                        await reader.cancel();
+                    }
+                    await port.close();
+                    port = null;
+                    updateDeviceStatus(false);
+                    console.log('Device disconnected');
+                } catch (error) {
+                    console.error('Error disconnecting device:', error);
+                }
+            }
+        }
+
+        // Fingerprint Enrollment
+        let enrollmentResponse = null;
+
+        async function enrollFingerprint() {
+            const studentId = document.getElementById('enrollFingerBtn').dataset.studentId;
+            
+            if (!studentId) {
+                alert('No student ID found. Please register a student first.');
+                return;
+            }
+
+            if (!port) {
+                alert('Please connect the fingerprint device first.');
+                return;
+            }
+
+            try {
+                // Show loading indicator
+                document.getElementById('enrollLoading').style.display = 'block';
+                document.getElementById('enrollFingerBtn').style.display = 'none';
+                
+                // Send ENROLL command to serial device
+                const encoder = new TextEncoder();
+                const command = `ENROLL:${studentId}\n`;
+                writer = port.writable.getWriter();
+                await writer.write(encoder.encode(command));
+                writer.releaseLock();
+                
+                console.log('Sent ENROLL command:', command);
+                
+                // Wait for response (handled in readFromPort)
+                enrollmentResponse = null;
+                
+                // Set a timeout to wait for response
+                setTimeout(() => {
+                    // Hide loading indicator
+                    document.getElementById('enrollLoading').style.display = 'none';
+                    
+                    if (enrollmentResponse) {
+                        // Parse response: ENROLL:1
+                        const fingerprintId = enrollmentResponse.split(':')[1];
+                        if (fingerprintId) {
+                            saveFingerprintId(studentId, fingerprintId);
+                        }
+                    } else {
+                        document.getElementById('enrollFingerBtn').style.display = 'inline-block';
+                        alert('No response from device. Please try again.');
+                    }
+                }, 10000); // 10 second timeout
+                
+            } catch (error) {
+                console.error('Error enrolling fingerprint:', error);
+                document.getElementById('enrollLoading').style.display = 'none';
+                document.getElementById('enrollFingerBtn').style.display = 'inline-block';
+                alert('Failed to enroll fingerprint. Please try again.');
+            }
+        }
+
+        function saveFingerprintId(studentId, fingerprintId) {
+            // Find the student row in the table
+            const table = document.getElementById('studentTable');
+            const rows = table.getElementsByTagName('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const idCell = rows[i].getElementsByTagName('td')[0];
+                if (idCell && idCell.textContent === studentId) {
+                    // Update the Fingerprint ID column (7th column, index 6)
+                    const fingerprintCell = rows[i].getElementsByTagName('td')[7];
+                    fingerprintCell.textContent = fingerprintId;
+                    fingerprintCell.style.color = '#22c55e';
+                    fingerprintCell.style.fontWeight = 'bold';
+                    
+                    // Add Re-enroll button to Actions column
+                    const actionsCell = rows[i].getElementsByTagName('td')[9];
+                    const actionButtons = actionsCell.querySelector('.action-buttons');
+                    const reEnrollBtn = document.createElement('button');
+                    reEnrollBtn.className = 'btn btn-success';
+                    reEnrollBtn.style.padding = '5px 10px';
+                    reEnrollBtn.style.fontSize = '12px';
+                    reEnrollBtn.style.marginLeft = '5px';
+                    reEnrollBtn.textContent = '🔄 Re-enroll';
+                    reEnrollBtn.onclick = () => reEnrollFingerprint(studentId, rows[i]);
+                    actionButtons.appendChild(reEnrollBtn);
+                    
+                    break;
+                }
+            }
+            
+            // Hide the Enroll Finger button below form
+            document.getElementById('enrollFingerBtn').style.display = 'none';
+            
+            // Show success toast
+            showToast('Fingerprint enrolled successfully!');
+        }
+
+        async function reEnrollFingerprint(studentId, row) {
+            if (!port) {
+                alert('Please connect the fingerprint device first.');
+                return;
+            }
+
+            try {
+                // Show loading indicator
+                document.getElementById('enrollLoading').style.display = 'block';
+                
+                // Send ENROLL command to serial device
+                const encoder = new TextEncoder();
+                const command = `ENROLL:${studentId}\n`;
+                writer = port.writable.getWriter();
+                await writer.write(encoder.encode(command));
+                writer.releaseLock();
+                
+                console.log('Sent ENROLL command:', command);
+                
+                // Wait for response (handled in readFromPort)
+                enrollmentResponse = null;
+                
+                // Set a timeout to wait for response
+                setTimeout(() => {
+                    // Hide loading indicator
+                    document.getElementById('enrollLoading').style.display = 'none';
+                    
+                    if (enrollmentResponse) {
+                        // Parse response: ENROLL:1
+                        const fingerprintId = enrollmentResponse.split(':')[1];
+                        if (fingerprintId) {
+                            // Update the Fingerprint ID column
+                            const fingerprintCell = row.getElementsByTagName('td')[7];
+                            fingerprintCell.textContent = fingerprintId;
+                            fingerprintCell.style.color = '#22c55e';
+                            fingerprintCell.style.fontWeight = 'bold';
+                            
+                            showToast('Fingerprint re-enrolled successfully!');
+                        }
+                    } else {
+                        alert('No response from device. Please try again.');
+                    }
+                }, 10000); // 10 second timeout
+                
+            } catch (error) {
+                console.error('Error enrolling fingerprint:', error);
+                document.getElementById('enrollLoading').style.display = 'none';
+                alert('Failed to enroll fingerprint. Please try again.');
+            }
+        }
+
+        function showToast(message) {
+            // Create toast element
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+                color: #fff;
+                padding: 15px 25px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+                font-weight: 600;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            // Remove toast after 3 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+
+        // Modify readFromPort to handle enrollment responses and attendance data
+        async function readFromPort() {
+            if (!port) return;
+            
+            try {
+                while (port.readable) {
+                    reader = port.readable.getReader();
+                    
+                    try {
+                        while (true) {
+                            const { value, done } = await reader.read();
+                            if (done) {
+                                break;
+                            }
+                            // Process the data from the device
+                            const textDecoder = new TextDecoder();
+                            const data = textDecoder.decode(value);
+                            console.log('Received data:', data);
+                            
+                            // Check for enrollment response
+                            if (data.startsWith('ENROLL:')) {
+                                enrollmentResponse = data.trim();
+                                console.log('Enrollment response:', enrollmentResponse);
+                            }
+                            
+                            // Check for attendance data
+                            if (data.startsWith('ATTEND:')) {
+                                const studentId = data.replace('ATTEND:', '').trim();
+                                console.log('Attendance detected for student:', studentId);
+                                handleEventAttendance(studentId);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error reading from port:', error);
+                    } finally {
+                        reader.releaseLock();
+                    }
+                }
+            } catch (error) {
+                console.error('Error in readFromPort:', error);
+            }
+        }
+
+        // Handle event attendance from ESP32
+        function handleEventAttendance(studentId) {
+            // Check if scanning mode is active
+            if (localStorage.getItem('scanningMode') !== 'true') {
+                return;
+            }
+            
+            // Check if student already scanned
+            if (eventAttendanceData.find(s => s.id === studentId)) {
+                return;
+            }
+            
+            // Look up student name from student data
+            const students = [
+                { id: 'STU001', name: 'John Smith' },
+                { id: 'STU002', name: 'Emma Johnson' },
+                { id: 'STU003', name: 'Michael Brown' },
+                { id: 'STU004', name: 'Sarah Davis' },
+                { id: 'STU005', name: 'James Wilson' }
+            ];
+            
+            const student = students.find(s => s.id === studentId);
+            if (!student) {
+                console.log('Student not found:', studentId);
+                return;
+            }
+            
+            const now = new Date();
+            const timeIn = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            
+            // Check if late (after 08:15 AM)
+            const eventTime = '08:15 AM';
+            const isLate = isTimeLate(timeIn, eventTime);
+            
+            const attendance = {
+                id: studentId,
+                name: student.name,
+                timeIn: timeIn,
+                status: isLate ? 'Late' : 'Present'
+            };
+            
+            eventAttendanceData.push(attendance);
+            addAttendanceToTable(attendance);
+        }
+    </script>
+</body>
+</html>
